@@ -1,0 +1,566 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Airline Management System</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=DM+Sans:wght@300;400;500;600&display=swap');
+
+  :root {
+    --bg: #0a0e1a;
+    --surface: #111827;
+    --card: #161d2e;
+    --border: #1f2d47;
+    --accent: #3b82f6;
+    --accent2: #06b6d4;
+    --success: #10b981;
+    --danger: #ef4444;
+    --warn: #f59e0b;
+    --text: #f1f5f9;
+    --muted: #64748b;
+    --mono: 'Space Mono', monospace;
+    --sans: 'DM Sans', sans-serif;
+  }
+
+  *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--sans);
+    min-height: 100vh;
+    background-image:
+      radial-gradient(ellipse at 20% 10%, rgba(59,130,246,0.06) 0%, transparent 60%),
+      radial-gradient(ellipse at 80% 80%, rgba(6,182,212,0.05) 0%, transparent 50%);
+  }
+
+  /* ── HEADER ── */
+  header {
+    background: rgba(17,24,39,0.85);
+    backdrop-filter: blur(16px);
+    border-bottom: 1px solid var(--border);
+    padding: 1.2rem 2rem;
+    display: flex; align-items: center; gap: 1rem;
+    position: sticky; top: 0; z-index: 100;
+  }
+  .header-icon {
+    width: 40px; height: 40px;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 1.2rem;
+  }
+  .header-title { font-family: var(--mono); font-size: 1.05rem; font-weight: 700; }
+  .header-sub { font-size: 0.75rem; color: var(--muted); margin-top: 2px; }
+  .header-status {
+    margin-left: auto;
+    font-family: var(--mono); font-size: 0.72rem;
+    color: var(--success); display: flex; align-items: center; gap: 6px;
+  }
+  .status-dot {
+    width: 7px; height: 7px; background: var(--success);
+    border-radius: 50%;
+    animation: blink 1.6s ease-in-out infinite;
+  }
+  @keyframes blink { 0%,100%{opacity:1} 50%{opacity:0.3} }
+
+  /* ── LAYOUT ── */
+  .app {
+    max-width: 1100px; margin: 0 auto;
+    padding: 2rem 1.5rem;
+    display: grid;
+    grid-template-columns: 220px 1fr;
+    gap: 1.5rem;
+  }
+
+  /* ── SIDEBAR ── */
+  .sidebar { display: flex; flex-direction: column; gap: 0.5rem; }
+  .nav-btn {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 0.9rem 1.1rem;
+    color: var(--muted);
+    font-family: var(--mono); font-size: 0.78rem;
+    cursor: pointer; text-align: left;
+    display: flex; align-items: center; gap: 0.75rem;
+    transition: all 0.2s;
+  }
+  .nav-btn:hover, .nav-btn.active {
+    background: rgba(59,130,246,0.12);
+    border-color: var(--accent);
+    color: var(--text);
+  }
+  .nav-btn.active { color: var(--accent); }
+  .nav-btn .icon { font-size: 1rem; }
+
+  .stat-cards { margin-top: 1rem; display: flex; flex-direction: column; gap: 0.6rem; }
+  .stat-card {
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: 10px; padding: 1rem;
+  }
+  .stat-label { font-size: 0.7rem; color: var(--muted); margin-bottom: 4px; font-family: var(--mono); letter-spacing: 1px; text-transform: uppercase; }
+  .stat-value { font-size: 1.6rem; font-weight: 700; font-family: var(--mono); }
+  .stat-value.blue  { color: var(--accent); }
+  .stat-value.green { color: var(--success); }
+  .stat-value.cyan  { color: var(--accent2); }
+
+  /* ── MAIN PANEL ── */
+  .panel {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    overflow: hidden;
+    display: none;
+  }
+  .panel.active { display: block; }
+  .panel-header {
+    padding: 1.4rem 1.8rem;
+    border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; gap: 0.8rem;
+  }
+  .panel-title { font-family: var(--mono); font-size: 0.95rem; font-weight: 700; }
+  .panel-body { padding: 1.8rem; }
+  .badge {
+    font-family: var(--mono); font-size: 0.65rem; padding: 3px 9px;
+    border-radius: 99px; margin-left: auto;
+  }
+  .badge-blue  { background: rgba(59,130,246,0.15); color: var(--accent); border: 1px solid rgba(59,130,246,0.3); }
+  .badge-green { background: rgba(16,185,129,0.15); color: var(--success); border: 1px solid rgba(16,185,129,0.3); }
+
+  /* ── FLIGHTS TABLE ── */
+  .table-wrap { overflow-x: auto; }
+  table {
+    width: 100%; border-collapse: collapse;
+    font-size: 0.875rem;
+  }
+  thead th {
+    font-family: var(--mono); font-size: 0.7rem;
+    color: var(--muted); text-transform: uppercase; letter-spacing: 1.5px;
+    text-align: left; padding: 0.75rem 1rem;
+    border-bottom: 1px solid var(--border);
+  }
+  tbody tr {
+    border-bottom: 1px solid rgba(31,45,71,0.6);
+    transition: background 0.15s;
+  }
+  tbody tr:hover { background: rgba(59,130,246,0.04); }
+  tbody td { padding: 0.9rem 1rem; }
+  .flight-num {
+    font-family: var(--mono); font-size: 0.82rem;
+    color: var(--accent); font-weight: 700;
+  }
+  .dest { font-weight: 500; }
+  .time { font-family: var(--mono); font-size: 0.8rem; color: var(--muted); }
+  .seats-bar-wrap { display: flex; align-items: center; gap: 10px; }
+  .seats-track {
+    flex: 1; height: 5px; background: var(--border); border-radius: 99px; overflow: hidden;
+  }
+  .seats-fill {
+    height: 100%; border-radius: 99px;
+    background: linear-gradient(90deg, var(--success), var(--accent2));
+    transition: width 0.5s ease;
+  }
+  .seats-fill.low { background: linear-gradient(90deg, var(--warn), var(--danger)); }
+  .seats-num { font-family: var(--mono); font-size: 0.78rem; min-width: 28px; color: var(--text); }
+  .book-btn {
+    background: rgba(59,130,246,0.1);
+    border: 1px solid rgba(59,130,246,0.3);
+    color: var(--accent);
+    font-family: var(--mono); font-size: 0.72rem;
+    padding: 5px 12px; border-radius: 6px;
+    cursor: pointer; transition: all 0.2s;
+  }
+  .book-btn:hover { background: rgba(59,130,246,0.25); }
+  .book-btn:disabled {
+    opacity: 0.3; cursor: not-allowed;
+    background: rgba(100,116,139,0.1); border-color: var(--border); color: var(--muted);
+  }
+
+  /* ── BOOKING FORM ── */
+  .form-grid { display: grid; gap: 1.2rem; max-width: 480px; }
+  label { font-size: 0.78rem; color: var(--muted); font-family: var(--mono); letter-spacing: 1px; text-transform: uppercase; display: block; margin-bottom: 6px; }
+  input, select {
+    width: 100%; background: var(--surface);
+    border: 1px solid var(--border); border-radius: 8px;
+    color: var(--text); font-family: var(--sans); font-size: 0.9rem;
+    padding: 0.75rem 1rem;
+    transition: border-color 0.2s, box-shadow 0.2s;
+    outline: none;
+  }
+  input:focus, select:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px rgba(59,130,246,0.15);
+  }
+  select option { background: var(--surface); }
+  .submit-btn {
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    border: none; border-radius: 8px;
+    color: #fff; font-family: var(--mono); font-size: 0.85rem;
+    padding: 0.85rem 2rem; cursor: pointer;
+    transition: opacity 0.2s, transform 0.2s;
+    display: flex; align-items: center; gap: 8px; width: fit-content;
+  }
+  .submit-btn:hover { opacity: 0.88; transform: translateY(-1px); }
+
+  /* ── TOAST ── */
+  #toast {
+    position: fixed; bottom: 2rem; right: 2rem;
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 12px; padding: 1rem 1.4rem;
+    font-size: 0.85rem; max-width: 320px;
+    display: flex; align-items: flex-start; gap: 12px;
+    box-shadow: 0 20px 50px rgba(0,0,0,0.5);
+    transform: translateY(20px); opacity: 0;
+    transition: all 0.35s cubic-bezier(0.16,1,0.3,1);
+    z-index: 999; pointer-events: none;
+  }
+  #toast.show { transform: translateY(0); opacity: 1; }
+  #toast.success { border-color: rgba(16,185,129,0.4); }
+  #toast.error   { border-color: rgba(239,68,68,0.4); }
+  .toast-icon { font-size: 1.1rem; margin-top: 1px; }
+  .toast-title { font-weight: 600; font-size: 0.88rem; margin-bottom: 2px; }
+  .toast-msg { color: var(--muted); font-size: 0.8rem; }
+
+  /* ── BOOKINGS LIST ── */
+  .booking-list { display: flex; flex-direction: column; gap: 0.8rem; }
+  .booking-item {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 10px; padding: 1rem 1.2rem;
+    display: flex; align-items: center; gap: 1rem;
+    animation: slideIn 0.3s ease;
+  }
+  @keyframes slideIn { from { opacity:0; transform:translateY(-8px); } }
+  .booking-avatar {
+    width: 36px; height: 36px; border-radius: 50%;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    display: flex; align-items: center; justify-content: center;
+    font-weight: 700; font-size: 0.85rem; flex-shrink: 0;
+  }
+  .booking-name { font-weight: 600; font-size: 0.88rem; }
+  .booking-flight {
+    font-family: var(--mono); font-size: 0.75rem; color: var(--muted); margin-top: 2px;
+  }
+  .booking-dest {
+    margin-left: auto; font-size: 0.8rem; color: var(--accent2); font-weight: 500;
+  }
+  .empty-state {
+    text-align: center; padding: 4rem 0;
+    color: var(--muted); font-size: 0.9rem;
+  }
+  .empty-state .empty-icon { font-size: 2.5rem; margin-bottom: 1rem; opacity: 0.4; }
+
+  /* ── RESPONSIVE ── */
+  @media (max-width: 720px) {
+    .app { grid-template-columns: 1fr; }
+    .sidebar { flex-direction: row; flex-wrap: wrap; }
+    .stat-cards { display: none; }
+    .nav-btn { flex: 1; justify-content: center; }
+    .nav-btn .label { display: none; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="header-icon">✈️</div>
+  <div>
+    <div class="header-title">AirlineMS</div>
+    <div class="header-sub">Airline Management System</div>
+  </div>
+  <div class="header-status">
+    <div class="status-dot"></div>
+    SYSTEM ONLINE
+  </div>
+</header>
+
+<div class="app">
+
+  <!-- SIDEBAR -->
+  <aside class="sidebar">
+    <button class="nav-btn active" onclick="showPanel('flights')" id="nav-flights">
+      <span class="icon">🛫</span><span class="label">Display Flights</span>
+    </button>
+    <button class="nav-btn" onclick="showPanel('book')" id="nav-book">
+      <span class="icon">🎫</span><span class="label">Book Ticket</span>
+    </button>
+    <button class="nav-btn" onclick="showPanel('bookings')" id="nav-bookings">
+      <span class="icon">📋</span><span class="label">My Bookings</span>
+    </button>
+
+    <div class="stat-cards">
+      <div class="stat-card">
+        <div class="stat-label">Total Flights</div>
+        <div class="stat-value blue" id="stat-flights">5</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Bookings Made</div>
+        <div class="stat-value green" id="stat-bookings">0</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Seats Left</div>
+        <div class="stat-value cyan" id="stat-seats">165</div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- PANEL: FLIGHTS -->
+  <div class="panel active" id="panel-flights">
+    <div class="panel-header">
+      <span>🛫</span>
+      <div class="panel-title">Available Flights</div>
+      <span class="badge badge-blue" id="flights-count">5 flights</span>
+    </div>
+    <div class="panel-body">
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Flight #</th>
+              <th>Destination</th>
+              <th>Departure</th>
+              <th>Seats</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody id="flights-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- PANEL: BOOK -->
+  <div class="panel" id="panel-book">
+    <div class="panel-header">
+      <span>🎫</span>
+      <div class="panel-title">Book a Ticket</div>
+    </div>
+    <div class="panel-body">
+      <div class="form-grid">
+        <div>
+          <label>Passenger Name</label>
+          <input type="text" id="input-name" placeholder="Enter your full name" />
+        </div>
+        <div>
+          <label>Select Flight</label>
+          <select id="input-flight">
+            <option value="">-- Choose a flight --</option>
+          </select>
+        </div>
+        <div>
+          <button class="submit-btn" onclick="bookTicket()">
+            <span>✈</span> Confirm Booking
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- PANEL: BOOKINGS -->
+  <div class="panel" id="panel-bookings">
+    <div class="panel-header">
+      <span>📋</span>
+      <div class="panel-title">All Bookings</div>
+      <span class="badge badge-green" id="bookings-count">0 bookings</span>
+    </div>
+    <div class="panel-body">
+      <div class="booking-list" id="bookings-list"></div>
+    </div>
+  </div>
+
+</div>
+
+<!-- TOAST -->
+<div id="toast">
+  <div class="toast-icon" id="toast-icon"></div>
+  <div>
+    <div class="toast-title" id="toast-title"></div>
+    <div class="toast-msg" id="toast-msg"></div>
+  </div>
+</div>
+
+<script>
+// ─── DATA (mirrors C++ structs) ───
+const MAX_BOOKINGS = 10;
+
+const flights = [
+  { flightNumber: 101, destination: "Lahore",     departureTime: "10:00 AM", seatsAvailable: 50, maxSeats: 50 },
+  { flightNumber: 102, destination: "Karachi",    departureTime: "12:00 PM", seatsAvailable: 30, maxSeats: 30 },
+  { flightNumber: 103, destination: "Sialkot",    departureTime: "03:00 PM", seatsAvailable: 20, maxSeats: 20 },
+  { flightNumber: 104, destination: "Islamabad",  departureTime: "06:00 PM", seatsAvailable: 25, maxSeats: 25 },
+  { flightNumber: 105, destination: "Faisalabad", departureTime: "09:00 PM", seatsAvailable: 40, maxSeats: 40 },
+];
+
+const bookings = []; // { name, flightNumber }
+
+// ─── RENDER FLIGHTS TABLE ───
+function renderFlights() {
+  const tbody = document.getElementById('flights-tbody');
+  tbody.innerHTML = '';
+
+  flights.forEach(f => {
+    const pct = (f.seatsAvailable / f.maxSeats) * 100;
+    const isLow = f.seatsAvailable <= 5;
+    const isFull = f.seatsAvailable === 0;
+
+    const tr = document.createElement('tr');
+    tr.innerHTML = `
+      <td><div class="flight-num">FL-${f.flightNumber}</div></td>
+      <td><div class="dest">${f.destination}</div></td>
+      <td><div class="time">${f.departureTime}</div></td>
+      <td>
+        <div class="seats-bar-wrap">
+          <div class="seats-track">
+            <div class="seats-fill ${isLow ? 'low' : ''}" style="width:${pct}%"></div>
+          </div>
+          <div class="seats-num">${f.seatsAvailable}</div>
+        </div>
+      </td>
+      <td>
+        <button class="book-btn" onclick="quickBook(${f.flightNumber})" ${isFull ? 'disabled' : ''}>
+          ${isFull ? 'Full' : 'Book'}
+        </button>
+      </td>
+    `;
+    tbody.appendChild(tr);
+  });
+
+  // Update stats
+  const totalSeats = flights.reduce((a, f) => a + f.seatsAvailable, 0);
+  document.getElementById('stat-seats').textContent = totalSeats;
+}
+
+// ─── RENDER FLIGHT SELECT ───
+function renderSelect() {
+  const sel = document.getElementById('input-flight');
+  const current = sel.value;
+  sel.innerHTML = '<option value="">-- Choose a flight --</option>';
+
+  flights.forEach(f => {
+    if (f.seatsAvailable > 0) {
+      const opt = document.createElement('option');
+      opt.value = f.flightNumber;
+      opt.textContent = `FL-${f.flightNumber} → ${f.destination} (${f.departureTime}) — ${f.seatsAvailable} seats`;
+      sel.appendChild(opt);
+    }
+  });
+  if (current) sel.value = current;
+}
+
+// ─── RENDER BOOKINGS ───
+function renderBookings() {
+  const list = document.getElementById('bookings-list');
+  document.getElementById('bookings-count').textContent = bookings.length + ' bookings';
+  document.getElementById('stat-bookings').textContent = bookings.length;
+
+  if (bookings.length === 0) {
+    list.innerHTML = `
+      <div class="empty-state">
+        <div class="empty-icon">🎫</div>
+        <div>No bookings yet.</div>
+        <div style="margin-top:6px;font-size:0.78rem;">Book a ticket to get started.</div>
+      </div>`;
+    return;
+  }
+
+  list.innerHTML = '';
+  bookings.forEach(b => {
+    const flight = flights.find(f => f.flightNumber === b.flightNumber);
+    const initials = b.name.split(' ').map(w => w[0]).join('').slice(0,2).toUpperCase();
+    const div = document.createElement('div');
+    div.className = 'booking-item';
+    div.innerHTML = `
+      <div class="booking-avatar">${initials}</div>
+      <div>
+        <div class="booking-name">${b.name}</div>
+        <div class="booking-flight">FL-${b.flightNumber} · ${flight ? flight.departureTime : ''}</div>
+      </div>
+      <div class="booking-dest">${flight ? flight.destination : 'Unknown'}</div>
+    `;
+    list.appendChild(div);
+  });
+}
+
+// ─── BOOK TICKET (mirrors C++ bookTicket()) ───
+function bookTicket() {
+  if (bookings.length >= MAX_BOOKINGS) {
+    showToast('error', '❌ Limit Reached', 'Sorry, no more bookings can be made.');
+    return;
+  }
+
+  const name = document.getElementById('input-name').value.trim();
+  const flightNumber = parseInt(document.getElementById('input-flight').value);
+
+  if (!name) {
+    showToast('error', '⚠ Missing Name', 'Please enter your passenger name.');
+    return;
+  }
+  if (!flightNumber) {
+    showToast('error', '⚠ No Flight', 'Please select a flight to book.');
+    return;
+  }
+
+  const flight = flights.find(f => f.flightNumber === flightNumber);
+
+  if (!flight) {
+    showToast('error', '❌ Not Found', 'Flight not found.');
+    return;
+  }
+
+  if (flight.seatsAvailable <= 0) {
+    showToast('error', '❌ No Seats', 'Sorry, no seats available on this flight.');
+    return;
+  }
+
+  // Book it
+  flight.seatsAvailable--;
+  bookings.push({ name, flightNumber });
+
+  // Reset form
+  document.getElementById('input-name').value = '';
+  document.getElementById('input-flight').value = '';
+
+  // Re-render
+  renderFlights();
+  renderSelect();
+  renderBookings();
+
+  showToast('success', '✅ Booking Confirmed!', `${name} booked on FL-${flightNumber} to ${flight.destination}.`);
+}
+
+// ─── QUICK BOOK (from flights table) ───
+function quickBook(flightNumber) {
+  document.getElementById('input-flight').value = flightNumber;
+  showPanel('book');
+}
+
+// ─── PANEL SWITCHING ───
+function showPanel(id) {
+  document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('panel-' + id).classList.add('active');
+  document.getElementById('nav-' + id).classList.add('active');
+  if (id === 'book') renderSelect();
+  if (id === 'bookings') renderBookings();
+}
+
+// ─── TOAST ───
+let toastTimer;
+function showToast(type, title, msg) {
+  const t = document.getElementById('toast');
+  document.getElementById('toast-icon').textContent = type === 'success' ? '✅' : '❌';
+  document.getElementById('toast-title').textContent = title;
+  document.getElementById('toast-msg').textContent = msg;
+  t.className = 'show ' + type;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { t.className = ''; }, 3500);
+}
+
+// ─── INIT ───
+renderFlights();
+renderSelect();
+renderBookings();
+</script>
+</body>
+</html>
